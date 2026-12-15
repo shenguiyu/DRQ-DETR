@@ -46,11 +46,32 @@ Controlled high-resolution access experiments are stored in
 |---|---|---|
 | `direct_p2_seed0.yml` | DEIM-S with directly projected P2 value feature | `configs/models/causal_p2/deim_s_direct_p2.yml` |
 | `thin_p2_only_seed0.yml` | DEIM-S with Thin-P2 value path only | `configs/models/causal_p2/deim_s_thin_p2_only.yml` |
-| `fpn_pan_p2_seed0.yml` | DEIM-S with conventional full-width P2 FPN/PAN path | `configs/models/causal_p2/deim_s_fpn_pan_p2.yml` |
-| `fpn_pan_p2_budget_seed0.yml` | Budget-aware P2 FPN/PAN control | `configs/models/causal_p2/deim_s_fpn_pan_p2_budget.yml` |
+| `sard/causal_p2/fpn_pan_p2_seed0.yml` | SARD full-width control | `configs/models/causal_p2/deim_s_fpn_pan_p2.yml` |
+| `visdrone2019/causal_p2/fpn_pan_p2_seed0.yml` | VisDrone2019 Table 7, 256 channels | `configs/models/causal_p2/deim_s_p2_reference.yml` |
+| `visdrone2019/causal_p2/fpn_pan_p2_budget_seed0.yml` | VisDrone2019 budget control, 96 channels | `configs/models/causal_p2/deim_s_fpn_pan_p2_budget.yml` |
 
-Only the controls that were actually run for a dataset are provided in that
-dataset directory.
+The three dataset-specific entries above are relative to `configs/experiments/`.
+The two full-width entries have the same filename but **different model graphs**.
+The budget control is not the FPN/PAN-P2 row of Table 7.
+
+Check the dataset and experiment pair without running training or inference:
+
+```bash
+python scripts/run_experiment.py --dataset visdrone2019 --experiment p2_access_p2 --dry-run
+python scripts/run_experiment.py --dataset sard --experiment p2_access_p2 --dry-run
+python scripts/run_experiment.py --dataset visdrone2019 --experiment p2_access_p2_budget --dry-run
+```
+
+For Table 7 use the [VisDrone2019 checkpoint](CHECKPOINTS.md#table-7-visdrone2019)
+and validation split. Set the four local paths in the
+[evaluation guide](PAPER_EVALUATION_FREEZE.md#commands) first:
+
+```bash
+python scripts/paper_evaluate.py infer --config configs/experiments/visdrone2019/causal_p2/fpn_pan_p2_seed0.yml
+```
+
+This command is test-only. The public seed setting is not evidence of the
+initial seed of the historical resumed run.
 
 ## Sensitivity Study
 

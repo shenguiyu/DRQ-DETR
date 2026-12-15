@@ -49,8 +49,13 @@ Controlled high-resolution access experiments are stored in `configs/experiments
 
 - `deim_s_direct_p2.yml`: directly projects P2 and feeds it to the decoder.
 - `deim_s_thin_p2_only.yml`: keeps a 64-channel Thin P2 value path.
-- `deim_s_fpn_pan_p2.yml`: conventional full-width P2 FPN/PAN branch.
-- `deim_s_fpn_pan_p2_budget.yml`: reduced-width FPN/PAN-style P2 branch for budget-aware comparison.
+- `deim_s_p2_reference.yml`: VisDrone2019 full-width FPN/PAN-P2 (Table 7, 256 channels).
+- `deim_s_fpn_pan_p2.yml`: SARD full-width P2 FPN/PAN branch.
+- `deim_s_fpn_pan_p2_budget.yml`: VisDrone2019 budget control (96 channels, not Table 7).
+
+Use the [dataset-specific experiment entry](../docs/EXPERIMENTS.md#p2-access-strategy-controls),
+not the model graph, with `-c`. The two full-width entries share a filename
+but use different graphs and checkpoints.
 
 ## Sensitivity architecture files
 

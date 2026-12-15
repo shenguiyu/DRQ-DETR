@@ -9,15 +9,53 @@ add a score cutoff, clip boxes, remap classes, or select a different checkpoint.
 
 ## Commands
 
-Run from the repository root with the project's installed dependencies. Replace
-the paths with the corresponding downloaded files. The split is a required,
-explicit annotation/image choice; no test result is relabeled as validation.
+Run from the repository root after installing the dependencies. Choose one
+of the following ways to supply paths; no author's local directories are needed.
+
+**Local defaults.** In your own copy of `scripts/paper_evaluate.py`, fill in
+the empty strings in `INFER_PATHS`. Do not commit private paths.
+
+| Key | What to supply |
+|---|---|
+| `config` | Experiment entry under `configs/experiments/`, not the model graph |
+| `checkpoint` | Matching `best_stg2.pth` |
+| `annotation` | COCO JSON for the intended split |
+| `images` | Directory containing the images listed by that JSON |
+| `output_dir` | New or empty directory dedicated to this evaluation |
 
 ```bash
-python scripts/paper_evaluate.py infer --config configs/experiments/sard/drq_detr.yml --checkpoint /weights/sard/drq_detr/best_stg2.pth --annotation /data/sard/annotations/instances_val.json --images /data/sard/images/val --output-dir outputs/frozen/sard_drq_validation
-python scripts/paper_evaluate.py infer --config configs/experiments/seadronessee_odv2/drq_detr.yml --checkpoint /weights/seadronessee_odv2/drq_detr/best_stg2.pth --annotation /data/seadronessee_odv2/annotations/instances_val.json --images /data/seadronessee_odv2/images/val --output-dir outputs/frozen/sea_drq_validation
-python scripts/paper_evaluate.py infer --config configs/experiments/visdrone2019/drq_detr.yml --checkpoint /weights/visdrone2019/drq_detr/best_stg2.pth --annotation /data/visdrone2019/annotations/instances_val.json --images /data/visdrone2019/val/images --output-dir outputs/frozen/vis_drq_validation
+python scripts/paper_evaluate.py infer
 ```
+
+**Command line.** Flags take precedence over local defaults. Replace every
+angle-bracketed field. This example checks the [Table 7 checkpoint](CHECKPOINTS.md#table-7-visdrone2019)
+on VisDrone2019 validation without editing the script:
+
+```bash
+python scripts/paper_evaluate.py infer --config configs/experiments/visdrone2019/causal_p2/fpn_pan_p2_seed0.yml --checkpoint "<best_stg2.pth>" --annotation "<validation-json>" --images "<validation-images>" --output-dir "<new-output-directory>"
+```
+
+For the official Q64 runs, change `--config` to the corresponding entry and
+supply its own checkpoint, matching annotation/images and a separate output:
+
+- `configs/experiments/sard/drq_detr.yml`
+- `configs/experiments/seadronessee_odv2/drq_detr.yml`
+- `configs/experiments/visdrone2019/drq_detr.yml`
+
+Relative paths start at your working directory. For an output directory `X`,
+the adapter writes `X/invocation.json`, `X/native_eval.log` and, on success,
+`X/official_metrics.json`. The native solver writes `X_eval/pred.json`.
+The adapter also accepts a sole `X/pred.json` from other compatible checkouts.
+Neither directory may contain prior results. No training annotations are needed.
+The recorded command and local paths are for your own audit; redact private
+directories before sharing logs.
+
+With the repository's VisDrone2019 entries and the paper annotations (IDs
+0–9), the adapter disables the COCO ID shift before inference. Historical
+one-based exports (1–10) retain the YAML setting. Check the [class order](DATASETS.md#visdrone2019)
+before evaluation. The scorer never changes IDs in an existing prediction file.
+The frozen ledger records the original adapter hash; each new invocation
+records the hash of the script actually used.
 
 For DEIM, substitute `baseline_deim_s.yml` and the matching baseline checkpoint.
 For Table 3, SARD uses `instances_test.json`/test images and VisDrone2019 uses
@@ -28,7 +66,7 @@ Validation and final-split metrics are listed separately in
 To independently check a saved native prediction without loading PyTorch:
 
 ```bash
-python scripts/paper_evaluate.py score --annotation /data/annotations/instances_val.json --prediction outputs/frozen/sea_drq_validation/pred.json --output outputs/frozen/sea_drq_validation/independent_metrics.json
+python scripts/paper_evaluate.py score --annotation "<same-annotation-json>" --prediction "<saved-pred.json>" --output "<new-metrics.json>"
 ```
 
 The score command fills omitted `iscrowd=0` and bbox area only in memory;

@@ -54,6 +54,10 @@ software stacks.
 
 ## Accuracy Evaluation
 
+Use [the paper evaluation commands](PAPER_EVALUATION_FREEZE.md#commands).
+The [experiment index](EXPERIMENTS.md#p2-access-strategy-controls) distinguishes
+the VisDrone2019 Table 7 checkpoint from the SARD and budget controls.
+
 1. Load the matching dataset config.
 2. Load `best_stg2.pth`.
 3. Confirm EMA is selected.

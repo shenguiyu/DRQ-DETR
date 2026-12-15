@@ -53,7 +53,13 @@ checkpoints are converted consistently.
 
 - Config: `configs/datasets/visdrone2019.yml`
 - Model output slots: 10
-- COCO-style category remapping: enabled
+- Class order: pedestrian, people, bicycle, car, van, truck, tricycle,
+  awning-tricycle, bus, motor.
+- For the paper JSON files (IDs 0–9), use the
+  [paper adapter](PAPER_EVALUATION_FREEZE.md#commands). It sets
+  `remap_mscoco_category=False` before inference for the VisDrone2019 entries.
+  The original dataset YAML still supports historical IDs 1–10. When using
+  `train.py` directly with zero-based files, pass `-u remap_mscoco_category=False`.
 - Train and validation files must use the same ten foreground definitions.
 
 ## Annotation Audit

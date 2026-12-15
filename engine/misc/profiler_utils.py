@@ -12,7 +12,7 @@ def stats(
     cfg,
     input_shape: Tuple=(1, 3, 640, 640), module=None) -> Tuple[int, dict]:     
     
-    base_size = cfg.train_dataloader.collate_fn.base_size
+    # Do not initialize the training dataset when profiling a test-only run.
     input_shape = (1, 3, *cfg.yaml_cfg['eval_spatial_size'])
     
     if module:  

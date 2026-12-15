@@ -35,6 +35,7 @@
     "final_p2_64_p1536": "configs/experiments/visdrone2019/drq_detr_p1536.yml",
     "p2_access_direct_p2": "configs/experiments/visdrone2019/causal_p2/direct_p2_seed0.yml",
     "p2_access_thin_p2_only": "configs/experiments/visdrone2019/causal_p2/thin_p2_only_seed0.yml",
+    "p2_access_p2": "configs/experiments/visdrone2019/causal_p2/fpn_pan_p2_seed0.yml",
     "p2_access_p2_budget": "configs/experiments/visdrone2019/causal_p2/fpn_pan_p2_budget_seed0.yml",
     "sens_center_p1024_q64_w32": "configs/experiments/visdrone2019/sensitivity/center_p1024_q64_w32.yml",
     "sens_pre_topk_512": "configs/experiments/visdrone2019/sensitivity/pre_topk_512.yml",

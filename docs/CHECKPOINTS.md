@@ -24,13 +24,32 @@ best_stg1.pth
 best_stg2.pth
 ```
 
-Large intermediate checkpoints do not need to be tracked by Git. If weights are
-shared later, publish them through a GitHub Release asset, institutional
-repository, or reviewer-only archive.
+## Table 7: VisDrone2019
+
+From [Zenodo](https://doi.org/10.5281/zenodo.23663408), extract
+`04_DRQ-DETR_Checkpoints_VisDrone2019_v1.0.zip`.
+Under `experiments/VisDrone2019/VIS_FPN_PAN_P2/` use:
+
+- `best_stg2.pth` for the 256-channel FPN/PAN-P2 control;
+- `deims_p2_arch.yml` to compare the architecture with the [public graph](../configs/models/causal_p2/deim_s_p2_reference.yml);
+- `eval_result.txt` to check the archived validation result.
+
+Checkpoint SHA-256: `c0afc3ee0c97a3df5017123b9203f607f2e4a4b745fc530817fa3e4a40d26617`.
+The [experiment entry](../configs/experiments/visdrone2019/causal_p2/fpn_pan_p2_seed0.yml) loads the graph.
+Use that entry rather than passing the graph directly to `--config`.
+See the [evaluation commands](PAPER_EVALUATION_FREEZE.md#commands).
+The SARD and VisDrone2019 budget controls require their own weights.
+
+For this checkpoint the epoch-131 log reports AP = 0.268659595531
+(26.87% in Table 7). A separate EMA/deploy check on 548 validation images
+returned 26.85935% (26.86%). The latter is not the training-log value.
+Use the full-precision JSON for rounding, not the three-decimal console output.
+The validation annotation SHA-256 is
+`88c33f14f17f3d8e7199882fe553825276508364f28a6d8e0d31ae31a437907b`.
 
 ## Author-Provided Training Result Archive
 
-The current reviewer-facing training result archive is shared outside Git:
+Baidu Netdisk is an additional download location:
 
 ```text
 Baidu Netdisk: https://pan.baidu.com/s/1ZkrMin5tb2IFsejybHesAQ?pwd=0871
@@ -82,11 +101,11 @@ not belong to the same experiment.
 
 ## Validation Example
 
+Follow the [evaluation guide](PAPER_EVALUATION_FREEZE.md#commands) to set the
+local checkpoint, annotation, images and output directory for each run.
+
 ```bash
-python train.py \
-  -c configs/experiments/seadronessee_odv2/drq_detr.yml \
-  -r checkpoints/seadronessee_odv2/drq_detr/best_stg2.pth \
-  --test-only
+python scripts/paper_evaluate.py infer --config configs/experiments/seadronessee_odv2/drq_detr.yml
 ```
 
 Do not pair:

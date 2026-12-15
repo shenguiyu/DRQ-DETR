@@ -15,6 +15,16 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
+# Optional local defaults for "infer". Leave these blank in shared copies.
+# Command-line flags override the corresponding paths. Relative paths are
+# resolved from the directory where you run the command.
+INFER_PATHS = {
+    'config': r'',       # Experiment YAML, not the architecture graph
+    'checkpoint': r'',   # Matching .pth file
+    'annotation': r'',   # COCO annotation JSON for the evaluation split
+    'images': r'',       # Image directory for that same split
+    'output_dir': r'',   # New or empty directory for this run
+}
 KEYS = ['AP', 'AP50', 'AP75', 'APs', 'APm', 'APl', 'AR1', 'AR10', 'AR100', 'ARs', 'ARm', 'ARl']
 
 
@@ -30,8 +40,10 @@ def score(annotation, prediction, output):
     from pycocotools.coco import COCO
     from pycocotools.cocoeval import COCOeval
     gt = COCO(str(annotation))
-    # Some converted annotations omit COCO optional fields. Match the native
-    # non-crowd default in memory, without changing the annotation on disk.
+    # Some pycocotools versions expect optional metadata in loadRes.
+    gt.dataset.setdefault('info', {})
+    gt.dataset.setdefault('licenses', [])
+    # Match the native non-crowd default without changing the annotation on disk.
     for ann in gt.dataset['annotations']:
         ann.setdefault('iscrowd', 0)
         ann.setdefault('area', ann['bbox'][2] * ann['bbox'][3])
@@ -66,6 +78,22 @@ def score(annotation, prediction, output):
     return result
 
 
+def evaluation_overrides(config, annotation):
+    """Match the VisDrone export convention before inference; never relabel predictions."""
+    visdrone = ROOT / 'configs' / 'experiments' / 'visdrone2019'
+    if visdrone not in Path(config).parents:
+        return []
+    with Path(annotation).open(encoding='utf-8-sig') as stream:
+        ids = sorted(c['id'] for c in json.load(stream)['categories'])
+    if ids == list(range(10)):
+        # The released paper JSON already uses the model's contiguous 0..9 IDs.
+        return ['remap_mscoco_category=False']
+    if ids == list(range(1, 11)):
+        # Historical one-based COCO conversions use the original YAML setting.
+        return []
+    raise ValueError('Expected ten VisDrone foreground categories with IDs 0..9 or 1..10.')
+
+
 def main():
     p = argparse.ArgumentParser(description=__doc__)
     sub = p.add_subparsers(dest='mode', required=True)
@@ -74,29 +102,43 @@ def main():
     a.add_argument('--prediction', required=True)
     a.add_argument('--output', required=True)
     a = sub.add_parser('infer')
-    a.add_argument('--config', required=True)
-    a.add_argument('--checkpoint', required=True)
-    a.add_argument('--annotation', required=True)
-    a.add_argument('--images', required=True)
-    a.add_argument('--output-dir', required=True)
+    for key, default in INFER_PATHS.items():
+        a.add_argument('--' + key.replace('_', '-'), default=default,
+                       help='Required unless set in INFER_PATHS.')
     a.add_argument('--device', default='cuda:0')
     args = p.parse_args()
     if args.mode == 'score':
         score(args.annotation, args.prediction, args.output)
         return
-    out = Path(args.output_dir).resolve()
-    if out.exists() and any(out.iterdir()):
-        raise FileExistsError('Use a new empty output directory; frozen results are not overwritten.')
+    missing = ['--' + k.replace('_', '-') for k in INFER_PATHS if not getattr(args, k).strip()]
+    if missing:
+        p.error('Supply these paths on the command line or in INFER_PATHS: ' + ', '.join(missing))
+    for key in ('config', 'checkpoint', 'annotation', 'images'):
+        path = Path(getattr(args, key)).expanduser().resolve()
+        valid = path.is_dir() if key == 'images' else path.is_file()
+        if not valid:
+            p.error(f'Invalid {key} path: {path}')
+        setattr(args, key, str(path))
+    overrides = evaluation_overrides(args.config, args.annotation)
+    out = Path(args.output_dir).expanduser().resolve()
+    # BaseSolver appends "_eval" in test-only mode. Never consume stale
+    # predictions or let a new run overwrite a previous native export.
+    if not out.name:
+        p.error('Choose a dedicated output directory, not a filesystem root.')
+    native_out = out.with_name(out.name + '_eval')
+    for folder in (out, native_out):
+        if folder.exists() and (not folder.is_dir() or any(folder.iterdir())):
+            p.error(f'Choose a new output directory; this path is in use: {folder}')
     out.mkdir(parents=True, exist_ok=True)
-    for path in (args.config, args.checkpoint, args.annotation, args.images):
-        if not Path(path).exists():
-            raise FileNotFoundError(path)
     cmd = [sys.executable, str(ROOT / 'train.py'), '-c', str(Path(args.config).resolve()),
            '-r', str(Path(args.checkpoint).resolve()), '--test-only', '--seed', '0',
            '--device', args.device, '--no-use-amp', '--output-dir', str(out), '-u',
            'eval_spatial_size=[640,640]',
            'val_dataloader.dataset.img_folder=' + json.dumps(str(Path(args.images).resolve()).replace('\\', '/')),
            'val_dataloader.dataset.ann_file=' + json.dumps(str(Path(args.annotation).resolve()).replace('\\', '/'))]
+    if overrides:
+        print('Evaluation overrides for zero-based VisDrone IDs:', *overrides, flush=True)
+        cmd.extend(overrides)
     evidence = {'command': cmd, 'config_sha256': sha(args.config),
                 'checkpoint_sha256': sha(args.checkpoint), 'annotation_sha256': sha(args.annotation),
                 'entry_sha256': sha(__file__), 'seed': 0, 'input_size': [640, 640],
@@ -107,7 +149,14 @@ def main():
         run = subprocess.run(cmd, cwd=ROOT, stdout=stream, stderr=subprocess.STDOUT)
     if run.returncode:
         raise RuntimeError('Native evaluation failed; see native_eval.log. No metric is accepted.')
-    score(args.annotation, out / 'pred.json', out / 'official_metrics.json')
+    predictions = [folder / 'pred.json' for folder in (out, native_out)
+                   if (folder / 'pred.json').is_file()]
+    if len(predictions) != 1:
+        raise RuntimeError(f'Expected exactly one fresh pred.json in {out} or {native_out}; '
+                           f'found {len(predictions)}. Check native_eval.log.')
+    score(args.annotation, predictions[0], out / 'official_metrics.json')
+    print('Predictions:', predictions[0])
+    print('Metrics:', out / 'official_metrics.json')
 
 
 if __name__ == '__main__':

@@ -2,7 +2,7 @@
 
 **High-resolution detail routing and query allocation for UAV small-object detection.**
 
-DRQ-DETR is the repository accompanying the Drones manuscript. The detector is
+This repository implements DRQ-DETR for UAV small-object detection. The detector is
 built on the DEIM baseline with an HGNetV2 backbone. It coordinates DSPR,
 CGRF, SDQ, and a Thin-P2 high-resolution value path to organize high-resolution
 information from detail construction and semantic constraint to query
@@ -286,108 +286,111 @@ paper-level claims.
 
 ## Evaluation
 
-After training, evaluate the generated checkpoint with the matching config:
+Run from the repository root. The five local paths in
+[`scripts/paper_evaluate.py`](scripts/paper_evaluate.py) are intentionally blank.
+Enter the experiment YAML, checkpoint, COCO annotation, image directory and a
+new output directory in `INFER_PATHS` in your local copy, then run:
 
 ```bash
-python train.py \
-  -c configs/experiments/seadronessee_odv2/drq_detr.yml \
-  -r checkpoints/seadronessee_odv2/drq_detr/best_stg2.pth \
-  --test-only
+python scripts/paper_evaluate.py infer
 ```
 
-`-r/--resume`, `--test-only`, `--device`, `--seed`, and `--output-dir` are
-implemented by `train.py`. The helper below lists the public experiment names:
-
-```bash
-python scripts/run_experiment.py --list
-python scripts/run_experiment.py \
-  --dataset visdrone2019 \
-  --experiment final_p2_64 \
-  --seed 0 \
-  --dry-run
-```
+Alternatively, leave the file unchanged and supply all five flags. The
+[evaluation guide](docs/PAPER_EVALUATION_FREEZE.md#commands) includes the
+command template, output locations and a prediction-only scoring command.
+No training split is needed for this test-only path.
 
 ## Component Ablation
 
-The component ablation follows the P1024-Q96 setting reported in the paper.
+Table 4 uses validation splits. The staged variants use P1024-Q96;
+the last row for each dataset is not the final Q64 detector. DSPR and SDQ
+are introduced together, so the rows do not isolate their individual effects.
 
 | Dataset | Configuration | AP | AP50 | AP75 | APs | AR@100 |
-|---|---|---:|---:|---:|---:|---:|
-| SARD | DEIM | 58.45 | 89.92 | 65.90 | 28.72 | 73.18 |
+| --- | --- | ---: | ---: | ---: | ---: | ---: |
+| SARD | DEIM | 58.44 | 89.94 | 65.96 | 28.77 | 73.16 |
 | SARD | +DSPR+SDQ | 52.76 | 86.05 | 58.59 | 27.23 | 67.56 |
 | SARD | +DSPR+SDQ+CGRF | 60.56 | 91.15 | 69.06 | 30.64 | 73.68 |
-| SARD | +DSPR+SDQ+CGRF+Thin P2 | **62.03** | **91.55** | **72.15** | **33.03** | **74.01** |
-| SeaDronesSee-ODv2 | DEIM | 48.84 | 82.31 | 49.24 | 46.85 | 63.53 |
+| SARD | +DSPR+SDQ+CGRF+Thin-P2 | 62.03 | 91.55 | 72.15 | 33.03 | 74.01 |
+| SeaDronesSee-ODv2 | DEIM | 48.84 | 82.30 | 49.24 | 46.97 | 63.53 |
 | SeaDronesSee-ODv2 | +DSPR+SDQ | 51.50 | 83.69 | 52.80 | 44.79 | 66.35 |
 | SeaDronesSee-ODv2 | +DSPR+SDQ+CGRF | 50.99 | 82.55 | 52.19 | 46.42 | 64.76 |
-| SeaDronesSee-ODv2 | +Full | **53.65** | **85.83** | **55.48** | **49.85** | **68.65** |
-| VisDrone2019 | DEIM | 22.07 | 37.35 | 22.14 | 15.15 | 37.66 |
+| SeaDronesSee-ODv2 | +DSPR+SDQ+CGRF+Thin-P2 | 53.65 | 85.83 | 55.48 | 49.85 | 68.65 |
+| VisDrone2019 | DEIM | 22.07 | 37.35 | 22.14 | 15.12 | 37.67 |
 | VisDrone2019 | +DSPR+SDQ | 23.12 | 38.57 | 23.40 | 15.97 | 38.03 |
 | VisDrone2019 | +DSPR+SDQ+CGRF | 23.09 | 38.54 | 23.47 | 15.96 | 37.99 |
-| VisDrone2019 | +Full | **29.05** | **46.72** | **30.19** | **21.47** | **44.33** |
+| VisDrone2019 | +DSPR+SDQ+CGRF+Thin-P2 | 29.05 | 46.72 | 30.19 | 21.47 | 44.33 |
 
 ## Thin-P2 Width
 
-The final unified configuration uses Thin P2 width 64. This setting is selected
-as a cross-dataset configuration; it should not be read as an absolute optimum
-for every individual dataset.
+Table 5 compares validation results. Both Thin-P2 widths use Q64.
+The shared 64-channel configuration is not the best on every dataset.
 
-| Dataset | Configuration | AP50 | AP | APs | Params (M) | GFLOPs |
-|---|---|---:|---:|---:|---:|---:|
-| SARD | DEIM | 89.92 | 58.45 | 28.72 | 10.220 | 24.82 |
-| SARD | Thin P2-32 | 87.18 | 53.60 | 25.23 | 11.914 | 50.64 |
-| SARD | Thin P2-64 | **92.41** | **62.22** | **33.29** | 11.997 | 54.07 |
-| SeaDronesSee-ODv2 | DEIM | 82.31 | 48.84 | 46.85 | 10.227 | 24.84 |
-| SeaDronesSee-ODv2 | Thin P2-32 | **84.70** | **52.80** | **49.40** | 11.921 | 50.64 |
-| SeaDronesSee-ODv2 | Thin P2-64 | 84.62 | 52.65 | 48.42 | 12.003 | 54.16 |
-| VisDrone2019 | DEIM | 37.35 | 22.07 | 15.15 | 10.232 | 24.86 |
-| VisDrone2019 | Thin P2-32 | 43.90 | 27.10 | 19.80 | 11.926 | 50.64 |
-| VisDrone2019 | Thin P2-64 | **46.83** | **29.14** | **21.33** | 12.008 | 54.23 |
+| Dataset | Configuration | AP | AP50 | APs | Params (M) | GFLOPs |
+| --- | --- | ---: | ---: | ---: | ---: | ---: |
+| SARD | DEIM | 58.44 | 89.94 | 28.77 | 10.220 | 24.82 |
+| SARD | Thin-P2-32 | 53.60 | 87.18 | 25.23 | 11.914 | 50.26 |
+| SARD | Thin-P2-64 | 62.21 | 92.34 | 33.29 | 11.997 | 54.07 |
+| SeaDronesSee-ODv2 | DEIM | 48.84 | 82.30 | 46.97 | 10.227 | 24.84 |
+| SeaDronesSee-ODv2 | Thin-P2-32 | 52.77 | 84.65 | 49.40 | 11.921 | 50.35 |
+| SeaDronesSee-ODv2 | Thin-P2-64 | 52.65 | 84.63 | 48.42 | 12.003 | 54.16 |
+| VisDrone2019 | DEIM | 22.07 | 37.35 | 15.12 | 10.232 | 24.86 |
+| VisDrone2019 | Thin-P2-32 | 27.12 | 43.93 | 19.77 | 11.926 | 50.42 |
+| VisDrone2019 | Thin-P2-64 | 29.14 | 46.85 | 21.32 | 12.008 | 54.23 |
 
 ## SDQ Sensitivity
 
-The paper denotes these settings as `pre_top` and `query_top`; the
-implementation exposes the corresponding Top-K parameters as `pre_topk` and
-`query_topk`.
+Table 6 uses `pre_top` and `query_top` for `sdq_pre_topk` and `sdq_query_topk`.
+`True` denotes a 64-channel Thin-P2 path. The official detector uses 1024
+candidates and 64 detail queries. See the [protocol](docs/PAPER_EVALUATION_FREEZE.md)
+for the distinction between archived training-validation and deploy scores.
 
-| Dataset | Thin P2 | pre_top / pre_topk | query_top / query_topk | AP50 | AP | AP75 | APs |
-|---|---|---:|---:|---:|---:|---:|---:|
-| SARD | False | 1024 | 96 | 91.15 | 60.56 | 69.06 | 30.64 |
-| SARD | False | 1536 | 96 | 92.90 | 61.47 | 70.55 | 32.75 |
-| SARD | True | 1024 | 64 | 92.41 | **62.22** | 70.89 | **33.29** |
-| SARD | True | 1024 | 96 | 91.55 | 62.03 | **72.15** | 33.03 |
-| SARD | True | 1536 | 96 | 92.50 | 61.77 | 71.28 | 32.85 |
-| SeaDronesSee-ODv2 | False | 1024 | 96 | 82.55 | 50.99 | 52.19 | 46.42 |
-| SeaDronesSee-ODv2 | False | 1536 | 96 | 83.10 | 50.40 | 51.50 | 45.60 |
-| SeaDronesSee-ODv2 | True | 1024 | 64 | 84.62 | 52.65 | 53.97 | 48.42 |
-| SeaDronesSee-ODv2 | True | 1024 | 96 | **85.83** | **53.65** | **55.48** | **49.85** |
-| SeaDronesSee-ODv2 | True | 1536 | 96 | 83.82 | 52.39 | 53.45 | 46.39 |
-| VisDrone2019 | False | 1024 | 96 | 38.54 | 23.09 | 23.47 | 15.96 |
-| VisDrone2019 | False | 1536 | 96 | 41.07 | 24.76 | 25.34 | 17.45 |
-| VisDrone2019 | True | 1024 | 64 | **46.83** | **29.14** | **30.52** | 21.33 |
-| VisDrone2019 | True | 1024 | 96 | 46.72 | 29.05 | 30.19 | **21.47** |
-| VisDrone2019 | True | 1536 | 96 | 44.59 | 27.61 | 28.63 | 20.28 |
+| Dataset | Thin-P2 | pre_top | query_top | AP | AP50 | AP75 | APs |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| SARD | False | 1024 | 96 | 60.56 | 91.15 | 69.06 | 30.64 |
+| SARD | False | 1536 | 96 | 61.47 | 92.90 | 70.55 | 32.75 |
+| SARD | True | 1024 | 64 | 62.21 | 92.34 | 70.89 | 33.29 |
+| SARD | True | 1024 | 96 | 62.03 | 91.55 | 72.15 | 33.03 |
+| SARD | True | 1536 | 96 | 61.77 | 92.50 | 71.28 | 32.85 |
+| SeaDronesSee-ODv2 | False | 1024 | 96 | 50.99 | 82.55 | 52.19 | 46.42 |
+| SeaDronesSee-ODv2 | False | 1536 | 96 | 50.37 | 83.11 | 51.50 | 45.58 |
+| SeaDronesSee-ODv2 | True | 1024 | 64 | 52.65 | 84.63 | 53.96 | 48.42 |
+| SeaDronesSee-ODv2 | True | 1024 | 96 | 53.65 | 85.83 | 55.48 | 49.85 |
+| SeaDronesSee-ODv2 | True | 1536 | 96 | 52.39 | 83.82 | 53.45 | 46.39 |
+| VisDrone2019 | False | 1024 | 96 | 23.09 | 38.54 | 23.47 | 15.96 |
+| VisDrone2019 | False | 1536 | 96 | 24.76 | 41.07 | 25.34 | 17.45 |
+| VisDrone2019 | True | 1024 | 64 | 29.14 | 46.85 | 30.49 | 21.32 |
+| VisDrone2019 | True | 1024 | 96 | 29.05 | 46.72 | 30.19 | 21.47 |
+| VisDrone2019 | True | 1536 | 96 | 27.61 | 44.59 | 28.63 | 20.28 |
 
 ## P2 Access Strategy
 
-The controlled P2 access study is reported with the formal paper names below.
-The validation AP50 progression is 37.35 -> 42.13 -> 43.59 -> 46.83.
+Table 7 uses **VisDrone2019 validation**. The FPN/PAN-P2 control is the
+historical 256-channel graph, not the SARD graph or the 96-channel budget
+control. Its 11,690,131 trainable parameters round to **11.690 M**.
+The two intermediate rows report archived validation results. A new deploy
+evaluation is a separate check, not a replacement for those log entries.
 
-| Method | AP50 | AP | AP75 | APs | APm | APl | Params (M) | GFLOPs |
-|---|---:|---:|---:|---:|---:|---:|---:|---:|
-| DEIM | 37.35 | 22.07 | 22.14 | 15.15 | 30.65 | 34.91 | 10.232 | 24.86 |
-| + Thin P2 | 42.13 | 25.86 | 26.68 | 18.35 | 34.96 | 39.49 | 11.093 | 42.96 |
-| + P2 | 43.59 | 26.87 | 27.62 | 19.90 | 35.42 | 40.59 | 11.691 | 72.89 |
-| Full | **46.83** | **29.14** | **30.52** | **21.33** | **39.14** | **43.28** | 12.008 | 54.23 |
+| Method | AP | AP50 | AP75 | APs | APm | APl | Params (M) | GFLOPs |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| DEIM | 22.07 | 37.35 | 22.14 | 15.12 | 30.66 | 34.91 | 10.232 | 24.86 |
+| + Thin-P2-only | 25.86 | 42.13 | 26.68 | 18.35 | 34.96 | 39.49 | 11.093 | 42.96 |
+| + FPN/PAN-P2 | 26.87 | 43.59 | 27.62 | 19.90 | 35.42 | 40.59 | 11.690 | 72.89 |
+| DRQ-DETR | 29.14 | 46.85 | 30.49 | 21.32 | 39.14 | 43.29 | 12.008 | 54.23 |
 
-Configuration files for these controlled runs are stored under
-`configs/experiments/*/causal_p2/`. Their architecture graphs are stored under
-`configs/models/causal_p2/`.
+The [experiment entry](configs/experiments/visdrone2019/causal_p2/fpn_pan_p2_seed0.yml) loads the
+[historical graph](configs/models/causal_p2/deim_s_p2_reference.yml).
+See the [experiment map](docs/EXPERIMENTS.md#p2-access-strategy-controls) for
+the dataset-specific aliases and the matching Zenodo checkpoint. After setting
+`checkpoint`, `annotation`, `images` and `output_dir` locally in `INFER_PATHS`:
+
+```bash
+python scripts/paper_evaluate.py infer --config configs/experiments/visdrone2019/causal_p2/fpn_pan_p2_seed0.yml
+```
 
 ## Paper Efficiency
 
-The paper efficiency table uses VisDrone2019 controlled validation accuracy and
-forward-only timing.
+Table 8 pairs VisDrone2019 validation accuracy with forward-only timing.
 
 | Item | Setting |
 |---|---:|
@@ -400,10 +403,10 @@ forward-only timing.
 | Timing scope | model forward only |
 | Excluded | preprocessing, NMS, and other post-processing |
 
-| Method | AP50 | AP | APs | Params (M) | GFLOPs | Latency (ms) | FPS |
-|---|---:|---:|---:|---:|---:|---:|---:|
-| DEIM | 37.35 | 22.07 | 15.15 | 10.232 | 24.86 | 17.30 | 57.81 |
-| DRQ-DETR | **46.83** | **29.14** | **21.33** | 12.008 | 54.23 | 35.58 | 28.10 |
+| Method | AP | AP50 | APs | Params (M) | GFLOPs | Latency (ms) | FPS |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| DEIM | 22.07 | 37.35 | 15.12 | 10.232 | 24.86 | 17.30 | 57.81 |
+| DRQ-DETR | 29.14 | 46.85 | 21.32 | 12.008 | 54.23 | 35.58 | 28.10 |
 
 The benchmark utility can also be used for local runtime checks:
 
@@ -433,8 +436,9 @@ Checkpoint files are not distributed through ordinary Git. See
 [`docs/CHECKPOINTS.md`](docs/CHECKPOINTS.md) for the expected directory layout
 and evaluation commands.
 
-Author-provided training results and checkpoints for reviewer verification are
-shared outside Git at:
+Download the [Zenodo archive](https://doi.org/10.5281/zenodo.23663408).
+The [checkpoint guide](docs/CHECKPOINTS.md) identifies the Table 7 files.
+An additional download location is available via Baidu Netdisk:
 
 ```text
 Baidu Netdisk: https://pan.baidu.com/s/1ZkrMin5tb2IFsejybHesAQ?pwd=0871

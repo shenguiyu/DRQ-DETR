@@ -1,32 +1,32 @@
 # DRQ-DETR Paper Alignment
 
-This document records the repository-to-paper alignment used for the Drones
-manuscript. It is intentionally compact: the README gives the reviewer-facing
-guide, while this file keeps the fixed facts that should not drift across
-future documentation edits.
+The [result ledger](paper_evidence/official_results.json) records the
+evaluation splits and hashes for the final Q64 model and the DEIM baseline.
+The [experiment index](EXPERIMENTS.md) maps the other runs to their YAML files.
 
-## Primary Controlled Results
+## Validation Results
 
 | Dataset | AP50 | AP |
 |---|---:|---:|
-| SARD | 92.41 | 62.22 |
-| SeaDronesSee-ODv2 | 84.62 | 52.65 |
-| VisDrone2019 | 46.83 | 29.14 |
-
-These results belong to the unified controlled evaluation protocol used for
-configuration comparison, ablation, and GitHub homepage reporting.
+| SARD | 92.34 | 62.21 |
+| SeaDronesSee-ODv2 | 84.63 | 52.65 |
+| VisDrone2019 | 46.85 | 29.14 |
 
 ## Final Paper Results
 
-| Dataset | Final evaluation split | AP | AP50 |
+| Dataset | Table 3 evaluation split | AP | AP50 |
 |---|---|---:|---:|
-| SARD | test | 61.53 | 91.44 |
-| SeaDronesSee-ODv2 | validation | 52.71 | 84.58 |
-| VisDrone2019 | test-dev | 22.65 | 38.37 |
+| SARD | test | 61.27 | 91.46 |
+| SeaDronesSee-ODv2 | validation | 52.65 | 84.63 |
+| VisDrone2019 | test-dev | 22.71 | 38.48 |
 
-These are the final paper values reported in the manuscript abstract and main
-comparison table. They should not be mixed with the controlled validation
-values above.
+Table 3 uses the same checkpoints as the validation summary, but different
+splits for SARD and VisDrone2019. The Q96 ablation in Table 4 is a separate
+configuration. For the VisDrone2019 FPN/PAN-P2 comparison in Table 7, use
+the [historical 256-channel model](EXPERIMENTS.md#p2-access-strategy-controls)
+and its [archived checkpoint](CHECKPOINTS.md#table-7-visdrone2019).
+The trainable count is 11,690,131 (11.690 M), not the fused parameter count
+printed by the runtime profiler.
 
 ## Final Model
 
@@ -88,8 +88,8 @@ Paper efficiency comparison on VisDrone2019 controlled validation:
 
 | Method | AP50 | AP | APs | Params (M) | GFLOPs | Latency (ms) | FPS |
 |---|---:|---:|---:|---:|---:|---:|---:|
-| DEIM | 37.35 | 22.07 | 15.15 | 10.232 | 24.86 | 17.30 | 57.81 |
-| DRQ-DETR | 46.83 | 29.14 | 21.33 | 12.008 | 54.23 | 35.58 | 28.10 |
+| DEIM | 37.35 | 22.07 | 15.12 | 10.232 | 24.86 | 17.30 | 57.81 |
+| DRQ-DETR | 46.85 | 29.14 | 21.32 | 12.008 | 54.23 | 35.58 | 28.10 |
 
 ## Source Paths
 
@@ -100,4 +100,6 @@ Paper efficiency comparison on VisDrone2019 controlled validation:
 | SDQ | `engine/deim/dfine_decoder.py` |
 | Final model graph | `configs/models/drq_detr_p2_64.yml` |
 | Final experiment entries | `configs/experiments/*/drq_detr.yml` |
+| Table 7 FPN/PAN-P2 | `configs/experiments/visdrone2019/causal_p2/fpn_pan_p2_seed0.yml` |
+| Paper evaluation | `scripts/paper_evaluate.py` |
 | FPS benchmark | `scripts/benchmark_fps.py` |
