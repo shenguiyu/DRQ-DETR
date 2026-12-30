@@ -20,7 +20,6 @@ train_dataloader:
     return_masks: False
     transforms:
       type: Compose
-      ops: ~
   shuffle: True
   drop_last: True
   pin_memory: True
@@ -36,7 +35,6 @@ val_dataloader:
     return_masks: False
     transforms:
       type: Compose
-      ops: ~
   shuffle: False
   drop_last: False
   pin_memory: True

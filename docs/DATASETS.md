@@ -4,7 +4,23 @@ DRQ-DETR expects COCO detection JSON files with `images`, `annotations`, and
 `categories` arrays. Bounding boxes must use COCO `xywh` format in absolute
 pixels, and every annotation must reference an existing image and category.
 
-## Expected Layout
+## Table 3 annotations
+
+Use COCO JSON files from the dataset providers with the same image IDs,
+filenames and class mapping as the predictions. The images and annotation
+files are not redistributed. The paths below are examples, not hardcoded.
+
+| Scorer flag | Split | Images | Example annotation path |
+|---|---|---:|---|
+| `--sard` | SARD test (Roboflow v17) | 570 | `data/sard/annotations/instances_test.json` |
+| `--sea` | SeaDronesSee-ODv2 validation | 1547 | `data/seadronessee_odv2/annotations/instances_val.json` |
+| `--visdrone` | VisDrone2019 test-dev | 1610 | `data/visdrone2019/annotations/test.json` |
+
+Check `results/annotation_counts.csv` in [archive 01](CHECKPOINTS.md) for the
+SHA-256 of each file. For example, the VisDrone2019 test-dev JSON has digest
+`448c0a728e21499a4a270a579106037f87531e5e0aaa4ec812f8bd2ecf0e656a`.
+
+## Expected training layout
 
 ```text
 data/
@@ -35,7 +51,7 @@ data/
 - Config: `configs/datasets/sard.yml`
 - Model output slots: 1
 - Remapping: disabled
-- Use the same foreground category id in train and validation JSON files.
+- The single foreground class (human) has ID 0.
 
 ### SeaDronesSee-ODv2
 
@@ -55,11 +71,8 @@ checkpoints are converted consistently.
 - Model output slots: 10
 - Class order: pedestrian, people, bicycle, car, van, truck, tricycle,
   awning-tricycle, bus, motor.
-- For the paper JSON files (IDs 0–9), use the
-  [paper adapter](PAPER_EVALUATION_FREEZE.md#commands). It sets
-  `remap_mscoco_category=False` before inference for the VisDrone2019 entries.
-  The original dataset YAML still supports historical IDs 1–10. When using
-  `train.py` directly with zero-based files, pass `-u remap_mscoco_category=False`.
+- Use the converted JSON files with contiguous IDs 0–9, in the order above.
+  The dataset YAML sets `remap_mscoco_category: False`.
 - Train and validation files must use the same ten foreground definitions.
 
 ## Annotation Audit

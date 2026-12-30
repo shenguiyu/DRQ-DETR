@@ -48,6 +48,7 @@ def parse_args() -> argparse.Namespace:
         default="outputs/benchmarks/fps_results.json",
         help="JSON output path.",
     )
+    parser.add_argument("--checkpoint-root", type=Path, help="Directory containing the extracted checkpoints/ tree.")
     parser.add_argument("--device", default="cuda:0", help="Device, e.g. cuda:0 or cpu.")
     parser.add_argument("--imgsz", type=int, default=640, help="Synthetic square input size.")
     parser.add_argument("--batch-size", type=int, default=1, help="Images per timing step.")
@@ -965,6 +966,12 @@ def main() -> int:
         torch.backends.cudnn.benchmark = True
 
     runs = [entry for entry in load_manifest(manifest_path) if entry_selected(entry, args.only)]
+    if not runs:
+        raise ValueError("No benchmark entries match the requested models.")
+    if args.checkpoint_root:
+        for entry in runs:
+            if entry.get("checkpoint"):
+                entry["checkpoint"] = str(args.checkpoint_root.resolve() / entry["checkpoint"])
     device_info = device_metadata(device)
     temp_files: list[Path] = []
     rows: list[dict[str, Any]] = []
@@ -1027,7 +1034,7 @@ def main() -> int:
     finally:
         cleanup_temp_files(temp_files)
 
-    return 0
+    return int(any(row["status"] == "error" for row in rows))
 
 
 if __name__ == "__main__":

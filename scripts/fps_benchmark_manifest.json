@@ -1,30 +1,21 @@
 {
   "runs": [
     {
-      "dataset": "SARD",
-      "group": "main",
-      "model": "DRQ-DETR",
-      "backend": "drq_detr",
-      "config": "configs/experiments/sard/drq_detr.yml",
-      "checkpoint": "checkpoints/sard/drq_detr/best_stg2.pth",
-      "prefer_ema": true
-    },
-    {
-      "dataset": "SeaDronesSee-ODv2",
-      "group": "main",
-      "model": "DRQ-DETR",
-      "backend": "drq_detr",
-      "config": "configs/experiments/seadronessee_odv2/drq_detr.yml",
-      "checkpoint": "checkpoints/seadronessee_odv2/drq_detr/best_stg2.pth",
+      "dataset": "VisDrone2019",
+      "group": "Table 8",
+      "model": "DEIM",
+      "backend": "deim",
+      "config": "configs/experiments/visdrone2019/baseline_deim_s.yml",
+      "checkpoint": "checkpoints/VisDrone2019/VIS_DEIM_BASELINE/best.pth",
       "prefer_ema": true
     },
     {
       "dataset": "VisDrone2019",
-      "group": "main",
+      "group": "Table 8",
       "model": "DRQ-DETR",
       "backend": "drq_detr",
       "config": "configs/experiments/visdrone2019/drq_detr.yml",
-      "checkpoint": "checkpoints/visdrone2019/drq_detr/best_stg2.pth",
+      "checkpoint": "checkpoints/VisDrone2019/VIS_DRQ_Q64/best_stg2.pth",
       "prefer_ema": true
     }
   ]

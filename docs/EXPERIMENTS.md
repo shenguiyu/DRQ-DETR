@@ -1,117 +1,60 @@
-# Experiment Configuration Map
+# Experiment index
 
-This document maps the public config names to the factors evaluated in the
-paper. Every DRQ-DETR experiment uses the common 132-epoch protocol in
-`configs/experiments/_fair132_common.yml`, while the DEIM-S baseline uses
-`configs/experiments/_baseline132_common.yml`.
-
-## Canonical Final Configs
-
-| Dataset | Config | Architecture |
-|---|---|---|
-| SARD | `configs/experiments/sard/drq_detr.yml` | Thin P2-64, P1024-Q64 |
-| SeaDronesSee-ODv2 | `configs/experiments/seadronessee_odv2/drq_detr.yml` | Thin P2-64, P1024-Q64 |
-| VisDrone2019 | `configs/experiments/visdrone2019/drq_detr.yml` | Thin P2-64, P1024-Q64 |
-
-All three resolve to `configs/models/drq_detr_p2_64.yml`, which fixes
-`sdq_pre_topk=1024`, `sdq_query_topk=64`, and Thin P2 width 64.
-
-## Ablation Ladder
-
-The same naming scheme is available in each dataset folder.
-
-| Public config | SDQ/DSPR | CGRF | P2 value path |
-|---|---:|---:|---:|
-| `baseline_deim_s.yml` | No | No | No |
-| `ablation_sdq_only.yml` | Yes | No | No |
-| `ablation_sdq_cgrf_no_p2.yml` | Yes | Yes | No |
-| `ablation_p2_32.yml` | Yes | Yes | Width 32 |
-| `drq_detr.yml` | Yes | Yes | Width 64 |
-
-Alternate P1536-Q96 files are retained for auxiliary checks:
-
-```text
-ablation_sdq_only_p1536.yml
-ablation_sdq_cgrf_no_p2_p1536.yml
-drq_detr_p1536.yml
-```
-
-## P2 Access Strategy Controls
-
-Controlled high-resolution access experiments are stored in
-`configs/experiments/*/causal_p2/` and use model graphs from
-`configs/models/causal_p2/`.
-
-| Public config | Purpose | Model graph |
-|---|---|---|
-| `direct_p2_seed0.yml` | DEIM-S with directly projected P2 value feature | `configs/models/causal_p2/deim_s_direct_p2.yml` |
-| `thin_p2_only_seed0.yml` | DEIM-S with Thin-P2 value path only | `configs/models/causal_p2/deim_s_thin_p2_only.yml` |
-| `sard/causal_p2/fpn_pan_p2_seed0.yml` | SARD full-width control | `configs/models/causal_p2/deim_s_fpn_pan_p2.yml` |
-| `visdrone2019/causal_p2/fpn_pan_p2_seed0.yml` | VisDrone2019 Table 7, 256 channels | `configs/models/causal_p2/deim_s_p2_reference.yml` |
-| `visdrone2019/causal_p2/fpn_pan_p2_budget_seed0.yml` | VisDrone2019 budget control, 96 channels | `configs/models/causal_p2/deim_s_fpn_pan_p2_budget.yml` |
-
-The three dataset-specific entries above are relative to `configs/experiments/`.
-The two full-width entries have the same filename but **different model graphs**.
-The budget control is not the FPN/PAN-P2 row of Table 7.
-
-Check the dataset and experiment pair without running training or inference:
+Use the **Table:row** references below to find the [values](PAPER_ALIGNMENT.md) and
+[checkpoint paths and hashes](paper_evidence/Index.csv). Rows are numbered from 1
+within each table. The same checkpoint can occur in more than one table.
 
 ```bash
-python scripts/run_experiment.py --dataset visdrone2019 --experiment p2_access_p2 --dry-run
-python scripts/run_experiment.py --dataset sard --experiment p2_access_p2 --dry-run
-python scripts/run_experiment.py --dataset visdrone2019 --experiment p2_access_p2_budget --dry-run
+python scripts/run_experiment.py --list
+python scripts/run_experiment.py --dataset visdrone2019 --experiment final_p2_64 --dry-run
 ```
 
-For Table 7 use the [VisDrone2019 checkpoint](CHECKPOINTS.md#table-7-visdrone2019)
-and validation split. Set the four local paths in the
-[evaluation guide](PAPER_EVALUATION_FREEZE.md#commands) first:
+Remove `--dry-run` only to start training. For [evaluation](PAPER_EVALUATION_FREEZE.md),
+use the YAML and matching extracted checkpoint. The six YOLO11s and RT-DETR
+rows use the [Table 3 prediction scorer](PAPER_EVALUATION_FREEZE.md#commands)
+and do not require a model entry in this repository.
 
-```bash
-python scripts/paper_evaluate.py infer --config configs/experiments/visdrone2019/causal_p2/fpn_pan_p2_seed0.yml
-```
+## sard
 
-This command is test-only. The public seed setting is not evidence of the
-initial seed of the historical resumed run.
+| Experiment alias | Table:row | YAML | Checkpoint ID |
+|---|---|---|---|
+| `baseline_deim_s` | 3:3, 4:1, 5:1 | [baseline_deim_s.yml](../configs/experiments/sard/baseline_deim_s.yml) | `SARD_DEIM_BASELINE` |
+| `ablation_sdq_only` | 4:2 | [ablation_sdq_only.yml](../configs/experiments/sard/ablation_sdq_only.yml) | `SARD_DSPR_SDQ_Q96` |
+| `ablation_sdq_cgrf_no_p2` | 4:3, 6:1 | [ablation_sdq_cgrf_no_p2.yml](../configs/experiments/sard/ablation_sdq_cgrf_no_p2.yml) | `SARD_DSPR_SDQ_CGRF_Q96` |
+| `thin_p2_32` | 5:2 | [ablation_p2_32.yml](../configs/experiments/sard/ablation_p2_32.yml) | `SARD_THIN_P2_32` |
+| `final_p2_64` | 3:4, 5:3, 6:3 | [drq_detr.yml](../configs/experiments/sard/drq_detr.yml) | `SARD_DRQ_Q64` |
+| `ablation_sdq_cgrf_no_p2_p1536` | 6:2 | [ablation_sdq_cgrf_no_p2_p1536.yml](../configs/experiments/sard/ablation_sdq_cgrf_no_p2_p1536.yml) | `SARD_FALSE_P1536_Q96` |
+| `final_p2_64_p1536` | 6:5 | [drq_detr_p1536.yml](../configs/experiments/sard/drq_detr_p1536.yml) | `SARD_TRUE_P1536_Q96` |
+| `full_p1024_q96` | 4:4, 6:4 | [drq_detr_q96.yml](../configs/experiments/sard/drq_detr_q96.yml) | `SARD_FULL_Q96` |
 
-## Sensitivity Study
+## seadronessee_odv2
 
-Sensitivity runs use VisDrone2019 and are stored in:
+| Experiment alias | Table:row | YAML | Checkpoint ID |
+|---|---|---|---|
+| `baseline_deim_s` | 3:7, 4:5, 5:4 | [baseline_deim_s.yml](../configs/experiments/seadronessee_odv2/baseline_deim_s.yml) | `SEA_DEIM_BASELINE` |
+| `ablation_sdq_only` | 4:6 | [ablation_sdq_only.yml](../configs/experiments/seadronessee_odv2/ablation_sdq_only.yml) | `SEA_DSPR_SDQ_Q96` |
+| `ablation_sdq_cgrf_no_p2` | 4:7, 6:6 | [ablation_sdq_cgrf_no_p2.yml](../configs/experiments/seadronessee_odv2/ablation_sdq_cgrf_no_p2.yml) | `SEA_DSPR_SDQ_CGRF_Q96` |
+| `thin_p2_32` | 5:5 | [ablation_p2_32.yml](../configs/experiments/seadronessee_odv2/ablation_p2_32.yml) | `SEA_THIN_P2_32` |
+| `final_p2_64` | 3:8, 5:6, 6:8 | [drq_detr.yml](../configs/experiments/seadronessee_odv2/drq_detr.yml) | `SEA_DRQ_Q64` |
+| `ablation_sdq_cgrf_no_p2_p1536` | 6:7 | [ablation_sdq_cgrf_no_p2_p1536.yml](../configs/experiments/seadronessee_odv2/ablation_sdq_cgrf_no_p2_p1536.yml) | `SEA_FALSE_P1536_Q96` |
+| `final_p2_64_p1536` | 6:10 | [drq_detr_p1536.yml](../configs/experiments/seadronessee_odv2/drq_detr_p1536.yml) | `SEA_TRUE_P1536_Q96` |
+| `full_p1024_q96` | 4:8, 6:9 | [drq_detr_q96.yml](../configs/experiments/seadronessee_odv2/drq_detr_q96.yml) | `SEA_FULL_Q96` |
 
-```text
-configs/experiments/visdrone2019/sensitivity/
-configs/models/sensitivity/visdrone2019/
-```
+## visdrone2019
 
-| Config | `sdq_pre_topk` | `sdq_query_topk` | P2 width |
-|---|---:|---:|---:|
-| `center_p1024_q64_w32.yml` | 1024 | 64 | 32 |
-| `pre_topk_512.yml` | 512 | 64 | 32 |
-| `pre_topk_1536.yml` | 1536 | 64 | 32 |
-| `query_topk_32.yml` | 1024 | 32 | 32 |
-| `query_topk_96.yml` | 1024 | 96 | 32 |
-| `thin_p2_width_16.yml` | 1024 | 64 | 16 |
-| `thin_p2_width_64.yml` | 1024 | 64 | 64 |
-| `combo_w64_q64_p1536.yml` | 1536 | 64 | 64 |
-| `combo_w64_q96_p1024.yml` | 1024 | 96 | 64 |
-| `combo_w64_q96_p1536.yml` | 1536 | 96 | 64 |
+| Experiment alias | Table:row | YAML | Checkpoint ID |
+|---|---|---|---|
+| `baseline_deim_s` | 3:11, 4:9, 5:7, 7:1, 8:1 | [baseline_deim_s.yml](../configs/experiments/visdrone2019/baseline_deim_s.yml) | `VIS_DEIM_BASELINE` |
+| `ablation_sdq_only` | 4:10 | [ablation_sdq_only.yml](../configs/experiments/visdrone2019/ablation_sdq_only.yml) | `VIS_DSPR_SDQ_Q96` |
+| `ablation_sdq_cgrf_no_p2` | 4:11, 6:11 | [ablation_sdq_cgrf_no_p2.yml](../configs/experiments/visdrone2019/ablation_sdq_cgrf_no_p2.yml) | `VIS_DSPR_SDQ_CGRF_Q96` |
+| `thin_p2_32` | 5:8 | [ablation_p2_32.yml](../configs/experiments/visdrone2019/ablation_p2_32.yml) | `VIS_THIN_P2_32` |
+| `final_p2_64` | 3:12, 5:9, 6:13, 7:4, 8:2 | [drq_detr.yml](../configs/experiments/visdrone2019/drq_detr.yml) | `VIS_DRQ_Q64` |
+| `ablation_sdq_cgrf_no_p2_p1536` | 6:12 | [ablation_sdq_cgrf_no_p2_p1536.yml](../configs/experiments/visdrone2019/ablation_sdq_cgrf_no_p2_p1536.yml) | `VIS_FALSE_P1536_Q96` |
+| `final_p2_64_p1536` | 6:15 | [drq_detr_p1536.yml](../configs/experiments/visdrone2019/drq_detr_p1536.yml) | `VIS_TRUE_P1536_Q96` |
+| `p2_access_thin_p2_only` | 7:2 | [causal_p2/thin_p2_only_seed0.yml](../configs/experiments/visdrone2019/causal_p2/thin_p2_only_seed0.yml) | `VIS_THIN_P2_ONLY` |
+| `p2_access_p2` | 7:3 | [causal_p2/fpn_pan_p2_seed0.yml](../configs/experiments/visdrone2019/causal_p2/fpn_pan_p2_seed0.yml) | `VIS_FPN_PAN_P2` |
+| `full_p1024_q96` | 4:12, 6:14 | [drq_detr_q96.yml](../configs/experiments/visdrone2019/drq_detr_q96.yml) | `VIS_FULL_Q96` |
 
-The final cross-dataset Thin P2-64 model is the separate canonical `drq_detr.yml`
-config.
-
-## Example Commands
-
-```bash
-# Final model
-python train.py \
-  -c configs/experiments/seadronessee_odv2/drq_detr.yml \
-  --seed 0
-
-# One P2 access control
-python train.py \
-  -c configs/experiments/seadronessee_odv2/causal_p2/direct_p2_seed0.yml
-
-# One sensitivity point
-python train.py \
-  -c configs/experiments/visdrone2019/sensitivity/query_topk_96.yml \
-  --seed 0
-```
+The main model uses P1024-Q64 with Thin-P2-64. The staged model in Table 4
+uses P1024-Q96. Both widths in Table 5 use P1024-Q64. For Table 6, read
+the Thin-P2 flag, candidate count and query quota together.

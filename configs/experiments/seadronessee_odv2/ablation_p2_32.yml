@@ -3,6 +3,7 @@ __include__:
   - '../_fair132_common.yml'
   - '../../datasets/seadronessee_odv2.yml'
 
+use_amp: False
 output_dir: ./outputs/seadronessee_odv2/ablation_p2_32
 
 DRQ_DETR:

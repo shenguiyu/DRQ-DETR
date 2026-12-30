@@ -22,7 +22,7 @@ train_dataloader:
   collate_fn:
     mixup_prob: 0.5
     mixup_epochs: [4, 29]
-    stop_epoch: 50    # epoch in [72, ~) stop `multiscales`
+    stop_epoch: 50    # Base setting; the experiment configuration sets the multiscale cutoff.
 
 val_dataloader:
   dataset:

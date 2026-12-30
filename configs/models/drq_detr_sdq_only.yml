@@ -1,4 +1,4 @@
-# SDQ-only ablation architecture.
+# DSPR + SDQ ablation without CGRF or Thin-P2.
 # DSPR provides sparse detail-query candidates; decoder value features remain P3-P5.
 backbone:
   # [from, module, args]

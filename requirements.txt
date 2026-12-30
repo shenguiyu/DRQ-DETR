@@ -1,5 +1,5 @@
 # Install PyTorch and torchvision separately for your CUDA version.
-# The paper environment used Python 3.10, PyTorch 2.3.0, and torchvision 0.18.0.
+# For Table 3 rescoring alone: pip install pycocotools==2.0.10
 
 PyYAML>=6.0
 numpy>=1.24

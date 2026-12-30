@@ -5,7 +5,10 @@ evaluator:
   iou_types: ['bbox']
 
 num_classes: 10
-remap_mscoco_category: True
+# The repository's prepared VisDrone COCO files use contiguous category ids
+# 0-9.  Keep predictions on those ids; COCO's sparse 80-class remapping would
+# shift the labels and invalidate evaluation.
+remap_mscoco_category: False
 
 train_dataloader:
   type: DataLoader
@@ -16,7 +19,6 @@ train_dataloader:
     return_masks: False
     transforms:
       type: Compose
-      ops: ~
   shuffle: True
   drop_last: True
   pin_memory: True
@@ -32,7 +34,6 @@ val_dataloader:
     return_masks: False
     transforms:
       type: Compose
-      ops: ~
   shuffle: False
   drop_last: False
   pin_memory: True

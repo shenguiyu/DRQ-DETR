@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""Frozen paper evaluation adapter; never trains, cleans boxes or filters scores.
+"""Run fresh inference or score an ordinary COCO detection list.
 
 infer delegates to the repository's native test-only/deploy/EMA entry point.
 score independently evaluates the saved pred.json with COCO bbox AP.
-Native forward results and historical eager-export results must not be mixed.
+For the archived Zenodo 2.0 Table 3 predictions, use score_table3.py instead.
 """
 import argparse
 import hashlib
@@ -36,7 +36,7 @@ def sha(path):
     return h.hexdigest()
 
 
-def score(annotation, prediction, output):
+def score(annotation, prediction, output, *, source='provided COCO detections'):
     from pycocotools.coco import COCO
     from pycocotools.cocoeval import COCOeval
     gt = COCO(str(annotation))
@@ -62,7 +62,8 @@ def score(annotation, prediction, output):
     ev.params.maxDets = [1, 10, 100]
     ev.evaluate(); ev.accumulate(); ev.summarize()
     result = {
-        'protocol': 'native-deploy-EMA-FP32-640; COCO bbox, maxDets=1/10/100',
+        'source': source,
+        'protocol': 'COCO bbox, maxDets=1/10/100',
         'annotation': str(Path(annotation).resolve()), 'annotation_sha256': sha(annotation),
         'prediction': str(Path(prediction).resolve()), 'prediction_sha256': sha(prediction),
         'pycocotools': importlib.metadata.version('pycocotools'),
@@ -74,34 +75,34 @@ def score(annotation, prediction, output):
         'category_ids': list(map(int, ev.params.catIds)),
         'annotation_defaults_in_memory': {'iscrowd': 0, 'area_if_missing': 'bbox width * height'},
     }
-    Path(output).write_text(json.dumps(result, ensure_ascii=False, indent=2), encoding='utf-8')
+    output = Path(output)
+    output.parent.mkdir(parents=True, exist_ok=True)
+    output.write_text(json.dumps(result, ensure_ascii=False, indent=2), encoding='utf-8')
     return result
 
 
-def evaluation_overrides(config, annotation):
-    """Match the VisDrone export convention before inference; never relabel predictions."""
-    visdrone = ROOT / 'configs' / 'experiments' / 'visdrone2019'
-    if visdrone not in Path(config).parents:
-        return []
+def check_categories(config, annotation):
+    """Check the Zenodo dataset conventions before starting the native process."""
+    datasets = {'sard': range(1), 'seadronessee_odv2': range(6), 'visdrone2019': range(10)}
+    dataset = next((p.name for p in Path(config).parents if p.name in datasets), None)
+    if dataset is None:
+        return
     with Path(annotation).open(encoding='utf-8-sig') as stream:
         ids = sorted(c['id'] for c in json.load(stream)['categories'])
-    if ids == list(range(10)):
-        # The released paper JSON already uses the model's contiguous 0..9 IDs.
-        return ['remap_mscoco_category=False']
-    if ids == list(range(1, 11)):
-        # Historical one-based COCO conversions use the original YAML setting.
-        return []
-    raise ValueError('Expected ten VisDrone foreground categories with IDs 0..9 or 1..10.')
+    expected = list(datasets[dataset])
+    if ids != expected:
+        raise ValueError(f'{dataset} requires category IDs {expected} in the Zenodo 2.0 '
+                         f'convention, got {ids}. Use the matching zero-based COCO annotation.')
 
 
 def main():
     p = argparse.ArgumentParser(description=__doc__)
     sub = p.add_subparsers(dest='mode', required=True)
-    a = sub.add_parser('score')
+    a = sub.add_parser('score', help='Score a COCO JSON list such as pred.json.')
     a.add_argument('--annotation', required=True)
     a.add_argument('--prediction', required=True)
     a.add_argument('--output', required=True)
-    a = sub.add_parser('infer')
+    a = sub.add_parser('infer', help='Run a matching DRQ-DETR or DEIM checkpoint and write metrics.json.')
     for key, default in INFER_PATHS.items():
         a.add_argument('--' + key.replace('_', '-'), default=default,
                        help='Required unless set in INFER_PATHS.')
@@ -119,7 +120,10 @@ def main():
         if not valid:
             p.error(f'Invalid {key} path: {path}')
         setattr(args, key, str(path))
-    overrides = evaluation_overrides(args.config, args.annotation)
+    try:
+        check_categories(args.config, args.annotation)
+    except (ValueError, KeyError) as exc:
+        p.error(f'Invalid annotation: {exc}')
     out = Path(args.output_dir).expanduser().resolve()
     # BaseSolver appends "_eval" in test-only mode. Never consume stale
     # predictions or let a new run overwrite a previous native export.
@@ -130,33 +134,36 @@ def main():
         if folder.exists() and (not folder.is_dir() or any(folder.iterdir())):
             p.error(f'Choose a new output directory; this path is in use: {folder}')
     out.mkdir(parents=True, exist_ok=True)
-    cmd = [sys.executable, str(ROOT / 'train.py'), '-c', str(Path(args.config).resolve()),
-           '-r', str(Path(args.checkpoint).resolve()), '--test-only', '--seed', '0',
+    cmd = [sys.executable, '-X', 'utf8', '-u', str(ROOT / 'train.py'), '-c', args.config,
+           '-r', args.checkpoint, '--test-only', '--seed', '0',
            '--device', args.device, '--no-use-amp', '--output-dir', str(out), '-u',
            'eval_spatial_size=[640,640]',
-           'val_dataloader.dataset.img_folder=' + json.dumps(str(Path(args.images).resolve()).replace('\\', '/')),
-           'val_dataloader.dataset.ann_file=' + json.dumps(str(Path(args.annotation).resolve()).replace('\\', '/'))]
-    if overrides:
-        print('Evaluation overrides for zero-based VisDrone IDs:', *overrides, flush=True)
-        cmd.extend(overrides)
+           'val_dataloader.dataset.img_folder=' + json.dumps(Path(args.images).as_posix()),
+           'val_dataloader.dataset.ann_file=' + json.dumps(Path(args.annotation).as_posix())]
+    if sys.platform == 'win32':
+        # Avoid spawning eight copies of the model dependencies for validation.
+        cmd.append('val_dataloader.num_workers=0')
     evidence = {'command': cmd, 'config_sha256': sha(args.config),
                 'checkpoint_sha256': sha(args.checkpoint), 'annotation_sha256': sha(args.annotation),
                 'entry_sha256': sha(__file__), 'seed': 0, 'input_size': [640, 640],
                 'native_entry': 'train.py --test-only / DetSolver.val() / EMA / deploy()',
                 'python': sys.version, 'platform': platform.platform()}
     (out / 'invocation.json').write_text(json.dumps(evidence, indent=2), encoding='utf-8')
-    with (out / 'native_eval.log').open('w', encoding='utf-8') as stream:
+    log = out / 'native_eval.log'
+    print('Native evaluation log:', log, flush=True)
+    with log.open('w', encoding='utf-8') as stream:
         run = subprocess.run(cmd, cwd=ROOT, stdout=stream, stderr=subprocess.STDOUT)
     if run.returncode:
-        raise RuntimeError('Native evaluation failed; see native_eval.log. No metric is accepted.')
+        raise RuntimeError(f'Native evaluation failed (exit {run.returncode}); see {log}.')
     predictions = [folder / 'pred.json' for folder in (out, native_out)
                    if (folder / 'pred.json').is_file()]
     if len(predictions) != 1:
         raise RuntimeError(f'Expected exactly one fresh pred.json in {out} or {native_out}; '
                            f'found {len(predictions)}. Check native_eval.log.')
-    score(args.annotation, predictions[0], out / 'official_metrics.json')
+    metrics = out / 'metrics.json'
+    score(args.annotation, predictions[0], metrics, source='fresh native inference')
     print('Predictions:', predictions[0])
-    print('Metrics:', out / 'official_metrics.json')
+    print('Metrics:', metrics)
 
 
 if __name__ == '__main__':

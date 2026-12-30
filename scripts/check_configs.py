@@ -180,7 +180,7 @@ def build_experiment_models() -> list[str]:
         "from engine.core import YAMLConfig; "
         "cfg=YAMLConfig({config!r}); "
         "model=cfg.model; "
-        "print(sum(p.numel() for p in model.parameters()))"
+        "print(sum(p.numel() for p in model.parameters() if p.requires_grad))"
     )
     for relative in load_experiment_configs():
         command = [sys.executable, "-c", snippet.format(config=relative)]
@@ -197,7 +197,7 @@ def build_experiment_models() -> list[str]:
             errors.append(f"{relative} model build failed: {' | '.join(details[-4:])}")
         else:
             last_line = result.stdout.strip().splitlines()[-1]
-            print(f"BUILD {relative}: {int(last_line):,} parameters")
+            print(f"BUILD {relative}: {int(last_line):,} trainable parameters")
     return errors
 
 

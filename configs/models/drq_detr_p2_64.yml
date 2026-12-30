@@ -1,4 +1,4 @@
-# Final DRQ-DETR architecture used by the current Drones manuscript.
+# DRQ-DETR with a 64-channel Thin-P2 path.
 # P2/P3/P4/P5 denote feature levels at 1/4, 1/8, 1/16, and 1/32 input resolution.
 # Thin-P2 width = 64; SDQ uses pre_topk = 1024, query_topk = 64.
 backbone:

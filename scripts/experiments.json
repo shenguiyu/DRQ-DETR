@@ -5,12 +5,9 @@
     "ablation_sdq_cgrf_no_p2": "configs/experiments/sard/ablation_sdq_cgrf_no_p2.yml",
     "thin_p2_32": "configs/experiments/sard/ablation_p2_32.yml",
     "final_p2_64": "configs/experiments/sard/drq_detr.yml",
-    "ablation_sdq_only_p1536": "configs/experiments/sard/ablation_sdq_only_p1536.yml",
     "ablation_sdq_cgrf_no_p2_p1536": "configs/experiments/sard/ablation_sdq_cgrf_no_p2_p1536.yml",
     "final_p2_64_p1536": "configs/experiments/sard/drq_detr_p1536.yml",
-    "p2_access_direct_p2": "configs/experiments/sard/causal_p2/direct_p2_seed0.yml",
-    "p2_access_thin_p2_only": "configs/experiments/sard/causal_p2/thin_p2_only_seed0.yml",
-    "p2_access_p2": "configs/experiments/sard/causal_p2/fpn_pan_p2_seed0.yml"
+    "full_p1024_q96": "configs/experiments/sard/drq_detr_q96.yml"
   },
   "seadronessee_odv2": {
     "baseline_deim_s": "configs/experiments/seadronessee_odv2/baseline_deim_s.yml",
@@ -18,11 +15,9 @@
     "ablation_sdq_cgrf_no_p2": "configs/experiments/seadronessee_odv2/ablation_sdq_cgrf_no_p2.yml",
     "thin_p2_32": "configs/experiments/seadronessee_odv2/ablation_p2_32.yml",
     "final_p2_64": "configs/experiments/seadronessee_odv2/drq_detr.yml",
-    "ablation_sdq_only_p1536": "configs/experiments/seadronessee_odv2/ablation_sdq_only_p1536.yml",
     "ablation_sdq_cgrf_no_p2_p1536": "configs/experiments/seadronessee_odv2/ablation_sdq_cgrf_no_p2_p1536.yml",
     "final_p2_64_p1536": "configs/experiments/seadronessee_odv2/drq_detr_p1536.yml",
-    "p2_access_direct_p2": "configs/experiments/seadronessee_odv2/causal_p2/direct_p2_seed0.yml",
-    "p2_access_thin_p2_only": "configs/experiments/seadronessee_odv2/causal_p2/thin_p2_only_seed0.yml"
+    "full_p1024_q96": "configs/experiments/seadronessee_odv2/drq_detr_q96.yml"
   },
   "visdrone2019": {
     "baseline_deim_s": "configs/experiments/visdrone2019/baseline_deim_s.yml",
@@ -30,22 +25,10 @@
     "ablation_sdq_cgrf_no_p2": "configs/experiments/visdrone2019/ablation_sdq_cgrf_no_p2.yml",
     "thin_p2_32": "configs/experiments/visdrone2019/ablation_p2_32.yml",
     "final_p2_64": "configs/experiments/visdrone2019/drq_detr.yml",
-    "ablation_sdq_only_p1536": "configs/experiments/visdrone2019/ablation_sdq_only_p1536.yml",
     "ablation_sdq_cgrf_no_p2_p1536": "configs/experiments/visdrone2019/ablation_sdq_cgrf_no_p2_p1536.yml",
     "final_p2_64_p1536": "configs/experiments/visdrone2019/drq_detr_p1536.yml",
-    "p2_access_direct_p2": "configs/experiments/visdrone2019/causal_p2/direct_p2_seed0.yml",
     "p2_access_thin_p2_only": "configs/experiments/visdrone2019/causal_p2/thin_p2_only_seed0.yml",
     "p2_access_p2": "configs/experiments/visdrone2019/causal_p2/fpn_pan_p2_seed0.yml",
-    "p2_access_p2_budget": "configs/experiments/visdrone2019/causal_p2/fpn_pan_p2_budget_seed0.yml",
-    "sens_center_p1024_q64_w32": "configs/experiments/visdrone2019/sensitivity/center_p1024_q64_w32.yml",
-    "sens_pre_topk_512": "configs/experiments/visdrone2019/sensitivity/pre_topk_512.yml",
-    "sens_pre_topk_1536": "configs/experiments/visdrone2019/sensitivity/pre_topk_1536.yml",
-    "sens_query_topk_32": "configs/experiments/visdrone2019/sensitivity/query_topk_32.yml",
-    "sens_query_topk_96": "configs/experiments/visdrone2019/sensitivity/query_topk_96.yml",
-    "sens_p2_width_16": "configs/experiments/visdrone2019/sensitivity/thin_p2_width_16.yml",
-    "sens_p2_width_64": "configs/experiments/visdrone2019/sensitivity/thin_p2_width_64.yml",
-    "sens_w64_q64_p1536": "configs/experiments/visdrone2019/sensitivity/combo_w64_q64_p1536.yml",
-    "sens_w64_q96_p1024": "configs/experiments/visdrone2019/sensitivity/combo_w64_q96_p1024.yml",
-    "sens_w64_q96_p1536": "configs/experiments/visdrone2019/sensitivity/combo_w64_q96_p1536.yml"
+    "full_p1024_q96": "configs/experiments/visdrone2019/drq_detr_q96.yml"
   }
 }

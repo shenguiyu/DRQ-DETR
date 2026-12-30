@@ -54,6 +54,8 @@ def main() -> int:
             f"Unknown experiment: {args.experiment}. Use --list."
         )
 
+    if args.test_only and not args.checkpoint:
+        raise SystemExit("--test-only requires --checkpoint for the selected experiment.")
     config = experiments[args.dataset][args.experiment]
     command = [
         sys.executable,

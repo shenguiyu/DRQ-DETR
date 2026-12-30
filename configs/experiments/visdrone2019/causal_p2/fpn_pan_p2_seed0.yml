@@ -1,9 +1,10 @@
-﻿__include__:
+__include__:
   - '../../_fair132_common.yml'
   - '../../../datasets/visdrone2019.yml'
   - '../../_fair132_transforms.yml'
 
 seed: 0
+use_amp: False
 output_dir: ./outputs/causal_p2_seed0/visdrone2019/deim_s_fpn_pan_p2
 
 DRQ_DETR:
